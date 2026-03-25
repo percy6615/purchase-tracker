@@ -1,0 +1,15 @@
+{
+  "short_name": "採購清單",
+  "name": "家用採購追蹤系統",
+  "description": "防止重複購買，管理家庭庫存",
+  "icons": [
+    { "src": "icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any maskable" },
+    { "src": "icon-512.png", "type": "image/png", "sizes": "512x512" }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#2563EB",
+  "background_color": "#F9FAFB",
+  "orientation": "portrait",
+  "categories": ["utilities", "lifestyle"]
+}

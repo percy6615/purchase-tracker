@@ -1,0 +1,60 @@
+# docker-compose.yml — 一鍵啟動本地開發環境
+version: '3.9'
+
+services:
+  # PostgreSQL 資料庫
+  db:
+    image: postgres:16-alpine
+    container_name: purchase-db
+    environment:
+      POSTGRES_DB:       purchase_tracker
+      POSTGRES_USER:     postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Node.js 後端
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: purchase-backend
+    environment:
+      DATABASE_URL:  "postgresql://postgres:password@db:5432/purchase_tracker"
+      JWT_SECRET:    "change-me-in-production-please"
+      FRONTEND_URL:  "http://localhost:3000"
+      PORT:          "4000"
+    ports:
+      - "4000:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+
+  # React 前端
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: purchase-frontend
+    environment:
+      REACT_APP_API_URL: "http://localhost:4000"
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+
+volumes:
+  pg_data:

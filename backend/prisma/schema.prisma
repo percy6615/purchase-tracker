@@ -1,0 +1,127 @@
+// prisma/schema.prisma — 家庭管理平台（採購 + 聯絡簿）
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ══════════════════════════════════════════
+//  共用：使用者
+// ══════════════════════════════════════════
+model User {
+  id           Int        @id @default(autoincrement())
+  username     String     @unique
+  passwordHash String     @map("password_hash")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  purchases    Purchase[]
+  students     Student[]
+
+  @@map("users")
+}
+
+// ══════════════════════════════════════════
+//  模組一：家用採購
+// ══════════════════════════════════════════
+model Item {
+  id        Int        @id @default(autoincrement())
+  name      String
+  category  String
+  barcode   String?
+  createdAt DateTime   @default(now()) @map("created_at")
+  purchases Purchase[]
+
+  @@map("items")
+}
+
+model Purchase {
+  id           Int      @id @default(autoincrement())
+  itemId       Int      @map("item_id")
+  userId       Int?     @map("user_id")
+  price        Float
+  quantity     Int
+  store        String
+  purchaseDate DateTime @map("purchase_date")
+  isDepleted   Boolean  @default(false) @map("is_depleted")
+  note         String?
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  item Item  @relation(fields: [itemId], references: [id])
+  user User? @relation(fields: [userId], references: [id])
+
+  @@map("purchases")
+}
+
+// ══════════════════════════════════════════
+//  模組二：家庭聯絡簿
+// ══════════════════════════════════════════
+model Student {
+  id          Int        @id @default(autoincrement())
+  userId      Int        @map("user_id")
+  name        String
+  schoolName  String?    @map("school_name")
+  gradeClass  String?    @map("grade_class")
+  birthDate   DateTime?  @map("birth_date")
+  avatar      String?
+  createdAt   DateTime   @default(now()) @map("created_at")
+
+  user        User       @relation(fields: [userId], references: [id])
+  dailyLogs   DailyLog[]
+
+  @@map("students")
+}
+
+model DailyLog {
+  id            Int       @id @default(autoincrement())
+  studentId     Int       @map("student_id")
+  date          DateTime
+  // 托送
+  dropOffTime   String?   @map("drop_off_time")
+  pickUpTime    String?   @map("pick_up_time")
+  // 飲食
+  milkFeedings  Json?     @map("milk_feedings")   // [{time, amount}]
+  snacks        Json?                              // [{time, item}]
+  // 睡眠
+  sleepSessions Json?     @map("sleep_sessions")  // [{start, end, quality}]
+  // 活動
+  activities    String[]
+  // 排便
+  bowelMovements Json?    @map("bowel_movements") // [{time, type}]
+  // 情緒
+  moods         String[]
+  // 症狀
+  symptoms      String[]
+  // 體溫
+  temperatures  Json?                              // [{time, value}]
+  // 老師評語 & 家長回覆
+  teacherNote   String?   @map("teacher_note")    @db.Text
+  parentReply   String?   @map("parent_reply")    @db.Text
+  // 原始影像（base64 或 URL）
+  imageUrl      String?   @map("image_url")
+  // OCR 辨識原始文字
+  ocrRawText    String?   @map("ocr_raw_text")    @db.Text
+  createdAt     DateTime  @default(now())          @map("created_at")
+  updatedAt     DateTime  @updatedAt               @map("updated_at")
+
+  student       Student   @relation(fields: [studentId], references: [id])
+  tasks         Task[]
+
+  @@map("daily_logs")
+}
+
+model Task {
+  id          Int      @id @default(autoincrement())
+  logId       Int      @map("log_id")
+  content     String
+  category    String   @default("一般")  // 作業/帶回物品/簽名/一般
+  isCompleted Boolean  @default(false)   @map("is_completed")
+  dueDate     DateTime? @map("due_date")
+  createdAt   DateTime  @default(now())  @map("created_at")
+
+  log         DailyLog @relation(fields: [logId], references: [id], onDelete: Cascade)
+
+  @@map("tasks")
+}
